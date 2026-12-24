@@ -1,15 +1,13 @@
-Built:
-- Vendor matching by exact normalized canonical name or explicit alias, with unmatched and ambiguous outcomes.
-- Purchase-order matching by PO number, including ownership verification against the matched vendor.
-- Invoice processing service (`process_invoice`) that validates headers, matches vendor and PO, checks currency, and reconciles the invoice.
-- JSON file ingestion and a local FastAPI JSON API, both persisting `InvoiceSource` plus `InvoiceProcessingResult`.
-- Local single-page UI for JSON invoice submission, PDF upload, result inspection, and processing-result lookup.
-- PDF ingestion for text-based PDFs: extract text with PyMuPDF, draft-extract fields with an LLM using OPENAI_API_KEY from `.env`, then run the existing validation/matching/reconciliation pipeline.
+# Worklog
 
-Tests:
-- Isolated in-memory SQLite tests covering matching, validation, reconciliation, JSON ingestion, the JSON API, the UI shell, and PDF ingestion. PDF tests use a fake extractor and do not call OpenAI.
+## December 2026: revamp
 
-Unfinished:
-- Scanned or image-only PDFs are not supported; they need OCR or another extraction approach.
-- LLM extraction is draft extraction only and still depends on validation, matching, and reconciliation.
-- No authentication, review workflow, or production deployment path.
+- Invoices, documents, exceptions, decisions and history are now stored. The prototype kept only a verdict.
+- Reads PDFs by word position, with no API key. OpenAI is optional and off by default.
+- New checks for dates, tax, totals, duplicates, and orders billed over several invoices.
+- Review interface with corrections, approval and rejection.
+- Database migrations that upgrade a prototype database and keep a backup.
+- The public sample demo moved to `app/demo/`, otherwise unchanged.
+- An adversarial review found ten defects, six of which allowed approval without a visible problem. All are fixed, with tests in `tests/test_review_findings.py`.
+
+Not done: sign-in, OCR, accounting integrations, background processing. The OpenAI provider has been tested only with a stand-in, never the real service.

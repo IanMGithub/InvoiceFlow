@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>InvoiceFlow</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script type="module" src="/static/main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#/">InvoiceFlow</a>
+      <nav id="nav" aria-label="Main">
+        <a href="#/">Overview</a>
+        <a href="#/invoices">Invoices</a>
+        <a href="#/purchase-orders">Purchase orders</a>
+        <a href="#/vendors">Vendors</a>
+        <a href="#/activity">Activity</a>
+      </nav>
+      <label class="reviewer">Reviewer
+        <input id="actor" maxlength="80" placeholder="local-reviewer"
+               title="Recorded in the audit history. There is no sign-in yet.">
+      </label>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

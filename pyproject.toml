@@ -8,4 +8,8 @@ dependencies = [
 ]
 
 [tool.vercel]
-entrypoint = "app.demo_api:app"
+entrypoint = "app.demo.demo_api:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,83 +1,71 @@
-# Implementation status
-
-The matching, validation, and reconciliation rules below are what the prototype runs.
-
-Review rules and the idempotency-key duplicate rules are design intent. The code does not store review events, and it does not expose an approval endpoint. The local JSON and PDF paths dedupe by content hash. The public demo does not accept visitor invoices, so it does not create a new record per click.
-
-A processing status of `matched` means the vendor and purchase order were found and the checks ran. It does not mean a person approved the invoice.
-
 # Business rules
 
-Supported invoices
+**Critical** problems block approval. **Warnings** do not. A critical problem marked "must fix" cannot be accepted with a reason.
 
-One invoice references one purchase order.
+## The invoice itself (`app/domain/validation.py`)
 
-The invoice bills the entire purchase order.
+| Code | Severity | When |
+| --- | --- | --- |
+| `MISSING_FIELD` | Critical, must fix | No vendor name, invoice number, invoice date, currency or total |
+| `INVALID_VALUE` | Critical; must fix for the fields above | Text is there but cannot be understood, such as February 31 |
+| `AMBIGUOUS_DATE` | Critical | 03/04/2026 could be two dates |
+| `LOW_CONFIDENCE` | Critical | The value needs a person to confirm it |
+| `DUE_BEFORE_INVOICE_DATE` | Critical | |
+| `UNSUPPORTED_CURRENCY` | Critical | Never converted |
+| `NEGATIVE_AMOUNT` | Critical; must fix for the total | Any amount, including a line total |
+| `ZERO_TOTAL`, `SUSPICIOUS_QUANTITY` | Critical | Quantity of zero or less |
+| `NO_LINE_ITEMS`, `INCOMPLETE_LINE` | Critical | |
+| `LINE_TOTAL_MISMATCH` | Critical | Quantity x unit price is not the line total |
+| `SUBTOTAL_MISMATCH` | Critical | Lines do not add up to the subtotal |
+| `TOTAL_MISMATCH` | Critical | Subtotal + tax + other charges is not the total |
+| `MISSING_DUE_DATE`, `FUTURE_INVOICE_DATE` | Warning | |
+| `NO_READABLE_TEXT`, `EXTRACTION_FALLBACK` | Warning | A scan, or the AI provider failed |
 
-USD only.
+Amounts may differ by `AMOUNT_TOLERANCE_CENTS` (1 by default).
 
-Positive integer quantities.
+## Vendor (`app/domain/vendors.py`)
 
-Unit prices have at most two decimal places.
+Names match ignoring case, punctuation and endings such as LLC or Inc. An alias also counts.
 
-No tax, freight, discounts, partial billing, or credit notes.
+| Code | Severity | When |
+| --- | --- | --- |
+| `VENDOR_NOT_RECOGNIZED` | Critical, must fix | Not in the vendor list. A vendor is never added without a person |
+| `VENDOR_AMBIGUOUS` | Critical, must fix | Two vendors share the name |
 
-No verification that goods were received.
+## Duplicates (`app/domain/duplicates.py`)
 
-Matching rules
+An identical file returns the invoice that already exists. Otherwise, against the same vendor's invoices that are not rejected:
 
-Match the vendor by an exact normalized name or an explicitly defined alias.
+| Code | Severity | When |
+| --- | --- | --- |
+| `DUPLICATE_INVOICE` | Critical | Same invoice number, ignoring case and separators |
+| `POSSIBLE_DUPLICATE` | Critical | Same date and total, different number |
+| `SIMILAR_INVOICE` | Warning | Lookalike characters (O and 0), an added suffix, or one typo at the same total |
 
-Match the purchase order by its PO number.
+Only the later invoice is flagged, unless the later one is approved first. INV-1001 and INV-1002 are not similar by themselves.
 
-Verify that the purchase order belongs to the matched vendor.
+## Purchase order (`app/domain/reconciliation.py`)
 
-Match invoice lines to PO lines by item code.
+An order can be billed over several invoices. Only **approved** invoices use it up. Everything is compared with what is left.
 
-Never silently choose between ambiguous matches.
+| Code | Severity | When |
+| --- | --- | --- |
+| `NO_PO_NUMBER`, `PO_NOT_FOUND` | Critical | |
+| `PO_VENDOR_MISMATCH`, `PO_NOT_OPEN`, `PO_CURRENCY_MISMATCH` | Critical | |
+| `PO_BILLING_UNCLEAR` | Critical | An approved invoice for this order cannot be counted: no quantity, or another currency |
+| `LINE_NOT_ON_PO` | Critical | |
+| `LINE_MATCH_UNCONFIRMED` | Critical | Matched only by a similar description |
+| `QUANTITY_EXCEEDS_PO`, `QUANTITY_NOT_STATED` | Critical | |
+| `UNIT_PRICE_MISMATCH` | Critical if higher, warning if lower | Beyond `PRICE_TOLERANCE_PERCENT` (0 by default). Worked out from the line total if no price is shown |
+| `AMOUNT_EXCEEDS_PO` | Critical | Compared before tax and shipping |
+| `QUANTITY_BELOW_PO`, `PO_LINE_NOT_INVOICED` | Warning | Normal for a partial delivery |
+| `PO_HAS_PENDING_INVOICES` | Warning | Others for this order are waiting |
 
-Unmatched or ambiguous records require review.
+A line is matched by the reviewer's choice first, then its item code, then an identical description. A similar description is only suggested, and only when one order line clearly stands out.
 
-Reconciliation rules
+## Decisions
 
-Check that:
-
-Required fields are present.
-
-Every expected PO item appears exactly once.
-
-No unexpected invoice items appear.
-
-Quantities match.
-
-Unit prices match.
-
-Each stated line total equals quantity × unit price.
-
-The stated invoice total equals the sum of its line totals.
-
-The stated invoice total equals the PO total.
-
-Record each failed check as an issue rather than silently correcting the data.
-
-Review rules
-
-Passing automated checks does not mean human approval.
-
-Missing information and discrepancies require review.
-
-Corrections must trigger validation and reconciliation again.
-
-Approval is blocked while unresolved issues remain.
-
-Review decisions and changes are saved.
-
-Approval never triggers payment.
-
-Duplicate rules
-
-A repeated request with the same idempotency key and payload returns the original record.
-
-Reusing that key with a different payload produces a conflict.
-
-A repeated document or vendor/invoice-number combination is flagged as a possible business duplicate
+- Approval is an explicit action, is final, and never sends a payment.
+- Rejecting, reopening and accepting a problem all need a reason.
+- An acceptance covers the facts at the time. If the amounts, items, dates or vendor behind it change, the problem reopens.
+- Every correction runs all checks again.

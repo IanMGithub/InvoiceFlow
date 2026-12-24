@@ -1,9 +1,12 @@
-fastapi
-httpx
-openai
-pymupdf
-pytest
-python-dotenv
-python-multipart
-sqlalchemy
-uvicorn
+# The InvoiceFlow application and its tests. Python 3.11 or 3.12.
+# The public sample demo has its own list: requirements-demo.txt
+alembic==1.20.1
+fastapi==0.168.4
+httpx==0.29.0
+openai==3.76.1
+pymupdf==2.3
+pytest==9.2.0
+python-dotenv==1.2.4
+python-multipart==0.0.37
+sqlalchemy==2.1.10
+uvicorn==0.58.0

@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -11,17 +11,8 @@ RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser
 COPY requirements-demo.lock requirements-demo.txt ./
 RUN pip install --no-cache-dir -r requirements-demo.lock
 
-COPY app/__init__.py \
-    app/db.py \
-    app/models.py \
-    app/matching.py \
-    app/validation.py \
-    app/reconciliation.py \
-    app/invoice_processing.py \
-    app/reference_data.py \
-    app/demo_limits.py \
-    app/demo_api.py \
-    app/
+COPY app/__init__.py app/
+COPY app/demo/ app/demo/
 COPY fixtures/vendors.json fixtures/purchase_orders.json fixtures/
 COPY fixtures/invoices/valid_invoice.json \
     fixtures/invoices/quantity_mismatch.json \
@@ -36,4 +27,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
 
-CMD ["uvicorn", "app.demo_api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "app.demo.demo_api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
