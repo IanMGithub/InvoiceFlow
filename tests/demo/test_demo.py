@@ -320,6 +320,14 @@ def test_demo_requirements_exclude_pdf_and_openai():
     assert "sqlalchemy==" in text
 
 
+def test_vercel_config_is_within_limits():
+    """Vercel refuses to build when excludeFiles is over 256 characters."""
+    config = json.loads((PROJECT_DIR / "vercel.json").read_text(encoding="utf-8"))
+    for path, options in config["functions"].items():
+        assert (PROJECT_DIR / path).is_file()
+        assert len(options["excludeFiles"]) <= 256
+
+
 def test_demo_import_does_not_load_openai_pdf_or_dotenv_key():
     env = os.environ.copy()
     env.pop("OPENAI_API_KEY", None)

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "app/demo/demo_api.py": {
-      "excludeFiles": "{tests/**,scripts/**,test_files/**,app/main.py,app/config.py,app/db.py,app/models.py,app/storage.py,app/api/**,app/domain/**,app/extraction/**,app/services/**,migrations/**,alembic.ini,fixtures/pdfs/**,requirements.txt,static/app/**,**/.env,**/.env.*,**/*.db,**/*.db-*,worklog.md,Dockerfile,.dockerignore,.venv/**}"
+      "excludeFiles": "{{tests,scripts,migrations,test_files,fixtures/pdfs,static/app,app/api,app/domain,app/extraction,app/services,.venv}/**,**/.env,**/.env.*,**/*.db,**/*.db-*,requirements.txt}"
     }
   }
 }
